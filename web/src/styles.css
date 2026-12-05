@@ -344,14 +344,16 @@ select {
 
 .fields {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0.75rem;
+  min-width: 0;
 }
 
 .fields label {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
+  min-width: 0;
   font-family: var(--font-mono);
   font-size: 0.68rem;
   letter-spacing: 0.12em;
@@ -361,6 +363,9 @@ select {
 
 .fields input,
 .fields select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: var(--tap);
   border: none;
   border-radius: 1.1rem;
