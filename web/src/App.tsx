@@ -32,7 +32,7 @@ function asBare(holds: Hold[]): Omit<Hold, "role">[] {
 function withRoles(holds: Omit<Hold, "role">[], clusterId: string | null): Hold[] {
   return holds
     .filter((hold) => !clusterId || hold.cluster_id === clusterId || hold.cluster_id === "manual")
-    .map((hold) => ({ ...hold, role: "used" as const }));
+    .map((hold) => ({ ...hold, role: "off" as const }));
 }
 
 export function App() {
@@ -41,7 +41,7 @@ export function App() {
   const [preview, setPreview] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [clusterId, setClusterId] = useState<string | null>(null);
-  const [mode, setMode] = useState<HoldRole | "add">("used");
+  const [mode, setMode] = useState<HoldRole | "add">("start");
   const [heightCm, setHeightCm] = useState("");
   const [grade, setGrade] = useState("6B");
   const [ape, setApe] = useState("0");
@@ -60,7 +60,7 @@ export function App() {
     setPreview(null);
     setSession(null);
     setClusterId(null);
-    setMode("used");
+    setMode("start");
     setCueA(null);
     setCueB(null);
     setMoves([]);

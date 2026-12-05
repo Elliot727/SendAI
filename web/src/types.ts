@@ -7,6 +7,7 @@ export type Hold = {
   cx: number;
   cy: number;
   radius: number;
+  /** OpenCV HSV hue in [0, 179]; clustering is circular in that space. */
   hue: number;
   cluster_id: string;
   bbox: [number, number, number, number];
@@ -16,6 +17,7 @@ export type Hold = {
 
 export type Cluster = {
   id: string;
+  /** OpenCV HSV hue in [0, 179]; clustering is circular in that space. */
   hue: number;
   rgb: [number, number, number];
   hold_ids: string[];

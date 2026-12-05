@@ -10,7 +10,15 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
-from sendai.detect import MAX_DECODE_BYTES, decode_image
+from sendai.detect import (
+    MAX_DECODE_BYTES,
+    MSG_HEIC,
+    ImageError,
+    ImageTooLargeError,
+    UnsupportedImageError,
+    decode_image,
+    is_heic,
+)
 from sendai.pipeline import PlanError, detect, plan
 from sendai.types import Climber, ConfirmedHold, Hold, HoldRole, ReachAs
 
@@ -120,16 +128,39 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+_HEIC_TYPES = frozenset({"image/heic", "image/heif", "image/heic-sequence"})
+
+
+def _content_type(upload: UploadFile) -> str:
+    raw = (upload.content_type or "").split(";", 1)[0].strip().lower()
+    return raw
+
+
 @app.post("/api/detect", response_model=DetectResponse)
 async def api_detect(file: UploadFile = File(...)) -> DetectResponse:
-    if not file.content_type or not file.content_type.startswith("image/"):
+    media = _content_type(file)
+    if media in _HEIC_TYPES:
+        raise HTTPException(status_code=415, detail=MSG_HEIC)
+    if media and media not in {"application/octet-stream", "binary/octet-stream"} and not media.startswith(
+        "image/"
+    ):
         raise HTTPException(status_code=415, detail="Upload a wall photo.")
     data = await file.read()
-    if len(data) > MAX_DECODE_BYTES:
+    if not data:
+        raise HTTPException(status_code=400, detail="Upload a wall photo.")
+    if len(data) > MAX_DECODE_BYTES or is_heic(data):
+        if is_heic(data):
+            raise HTTPException(status_code=415, detail=MSG_HEIC)
         raise HTTPException(status_code=413, detail="Photo exceeds 16 MB.")
     try:
         image = decode_image(data)
         result = detect(image)
+    except ImageTooLargeError as exc:
+        raise HTTPException(status_code=413, detail=str(exc)) from exc
+    except UnsupportedImageError as exc:
+        raise HTTPException(status_code=415, detail=str(exc)) from exc
+    except ImageError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return DetectResponse(

@@ -36,7 +36,7 @@ export function Capture({ error, onFile }: Props) {
         ref={camera}
         className="sr"
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
         capture="environment"
         onChange={(event) => {
           take(event.target.files);
@@ -47,7 +47,7 @@ export function Capture({ error, onFile }: Props) {
         ref={library}
         className="sr"
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
         onChange={(event) => {
           take(event.target.files);
           event.target.value = "";

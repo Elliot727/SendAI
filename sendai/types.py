@@ -12,6 +12,14 @@ from typing import Literal
 
 Point = tuple[float, float]
 BBox = tuple[float, float, float, float]  # x, y, width, height
+
+# OpenCV HSV hue is 0–179 inclusive. Colour clustering is circular in that space
+# (hue 0 and 179 are neighbours). Not 0–360, not OpenCV hue*2.
+OPENCV_HUE_MIN = 0.0
+OPENCV_HUE_MAX = 179.0
+
+# Working resolution for detect: long edge in pixels after EXIF orientation.
+LONG_EDGE_PX = 1600
 HoldRole = Literal["start", "used", "finish", "off"]
 Limb = Literal["left_hand", "right_hand", "left_foot", "right_foot", "match"]
 Style = Literal[
@@ -35,6 +43,7 @@ class Hold:
     cx: float
     cy: float
     radius: float
+    # OpenCV HSV hue in [OPENCV_HUE_MIN, OPENCV_HUE_MAX]; cluster circularly.
     hue: float
     cluster_id: str
     bbox: BBox = (0.0, 0.0, 0.0, 0.0)
@@ -44,6 +53,7 @@ class Hold:
 @dataclass(frozen=True, slots=True)
 class ColourCluster:
     id: str
+    # OpenCV HSV hue in [OPENCV_HUE_MIN, OPENCV_HUE_MAX]; cluster circularly.
     hue: float
     rgb: tuple[int, int, int]
     hold_ids: tuple[str, ...]

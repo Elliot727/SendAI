@@ -38,7 +38,7 @@ export function Confirm({ src, width, height, holds, mode, error, onMode, onTap,
       <p className="hint">
         {holds.length === 0
           ? "No holds came back from this photo. Add them on the wall — two starts, used holds, and a finish."
-          : "Tap a hold to mark it. Detection proposes; you confirm. 2 start · 1 finish."}
+          : "Detection proposes; holds start unmarked. Tap to mark start, used, or finish. 2 start · 1 finish."}
       </p>
       {error ? <p className="banner banner--error">{error}</p> : null}
       <Button onClick={onContinue} disabled={!ready}>

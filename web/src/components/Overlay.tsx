@@ -22,7 +22,7 @@ const ROLE_STROKE: Record<HoldRole, string> = {
   start: "#c8ff1a",
   used: "#a78bfa",
   finish: "#ffd60a",
-  off: "transparent",
+  off: "rgba(253,246,242,0.55)",
 };
 
 export function Overlay({
@@ -79,9 +79,6 @@ export function Overlay({
             const move = moveByHold.get(hold.id);
             const isCurrent = move && currentMove === move.index;
             const stroke = ROLE_STROKE[hold.role];
-            if (hold.role === "off" && !move) {
-              return null;
-            }
             return (
               <g key={hold.id}>
                 <circle

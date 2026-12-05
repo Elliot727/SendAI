@@ -1,8 +1,8 @@
 """Templated climber-language copy from geometry.
 
 Copy is assembled from limb, grip, style, and reach — never from a language
-model. A follow-up PR expands these templates; the functions exist so sequence
-results can be annotated today.
+model. Style lines are clauses so they can follow a reach cue; match does not
+take “on the”; full-reach applies to hands only.
 """
 
 from __future__ import annotations
@@ -17,15 +17,16 @@ _LIMB: dict[Limb, str] = {
     "match": "Match",
 }
 
+# Clauses, not title-cased sentences — they follow an em dash on full reach.
 _STYLE: dict[Style, str] = {
-    "static": "Stay compact and move static.",
-    "dyno": "Commit — this is a dyno.",
-    "drop_knee": "Drop the knee and rotate through the hip.",
-    "heel_hook": "Hook the heel and pull the hip in.",
-    "toe_hook": "Toe-hook and keep tension through the core.",
-    "lock_off": "Lock off and take the next hold on a quiet flag.",
-    "flag": "Flag the free leg to keep the swing out.",
-    "mantle": "Mantle and press the hip to the wall.",
+    "static": "stay compact and move static",
+    "dyno": "commit; this is a dyno",
+    "drop_knee": "drop the knee and rotate through the hip",
+    "heel_hook": "hook the heel and pull the hip in",
+    "toe_hook": "toe-hook and keep tension through the core",
+    "lock_off": "lock off and take the next hold on a quiet flag",
+    "flag": "flag the free leg to keep the swing out",
+    "mantle": "mantle and press the hip to the wall",
 }
 
 _GRIP: dict[Grip, str] = {
@@ -38,19 +39,37 @@ _GRIP: dict[Grip, str] = {
     "volume": "volume",
 }
 
+_HAND_LIMBS: frozenset[Limb] = frozenset({"left_hand", "right_hand", "match"})
+
+
+def _hold_phrase(limb: Limb, grip: str) -> str:
+    if limb == "match":
+        return f"Match the {grip}"
+    return f"{_LIMB[limb]} on the {grip}"
+
+
+def _sentence(clause: str) -> str:
+    return clause[:1].upper() + clause[1:] + "."
+
 
 def describe_move(move: Move, envelope: ReachEnvelope) -> str:
-    """One sentence of spotting copy for a single move."""
+    """One or two sentences of spotting copy for a single move."""
     if envelope.max_reach_cm <= 0:
         raise ValueError("reach envelope is empty")
-    limb = _LIMB[move.limb]
     grip = _GRIP[move.grip]
+    phrase = _hold_phrase(move.limb, grip)
     style = _STYLE[move.style]
+    hand = move.limb in _HAND_LIMBS
+    stretched = hand and move.distance_cm > envelope.comfortable_reach_cm
+
     if move.index == 1:
-        return f"{limb} on the {grip} to start. Set the shoulders before you leave the ground."
-    if move.distance_cm > envelope.comfortable_reach_cm:
-        return f"{limb} on the {grip}. It is at full reach — {style}"
-    return f"{limb} on the {grip}. {style}"
+        head = f"{phrase} to start."
+        if hand:
+            return f"{head} Set the shoulders before you leave the ground, and {style}."
+        return f"{head} {_sentence(style)}"
+    if stretched:
+        return f"{phrase}. It is at full reach — {style}."
+    return f"{phrase}. {_sentence(style)}"
 
 
 def describe_sequence(
