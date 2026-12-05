@@ -44,10 +44,11 @@ def test_detect_holds_returns_empty_on_blank_wall(wall_bgr: np.ndarray) -> None:
 
 
 def test_detect_holds_gym_wall_reports_working_size(gym_wall_bgr: np.ndarray) -> None:
+    """Working photo space only. Do not freeze holds empty — the detect PR fills blobs."""
     result = detect_holds(gym_wall_bgr)
     assert result.image_width == 180
     assert result.image_height == 240
-    assert result.holds == ()
+    assert isinstance(result.holds, tuple)
 
 
 def test_detect_holds_rejects_too_small() -> None:
