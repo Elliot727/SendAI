@@ -7,6 +7,7 @@ import numpy as np
 
 from sendai.detect import MAX_DECODE_BYTES, MSG_HEIC, MSG_UNREADABLE
 from sendai.pipeline import MIN_FINISHES, MIN_STARTS
+from sendai.types import LONG_EDGE_PX
 from server.app import HoldOut
 from tests.conftest import jpeg_bytes
 
@@ -54,10 +55,14 @@ def test_detect_coloured_wall_returns_photo_space(client, gym_wall_png: bytes) -
     preview = _preview_bgr(body)
     assert preview.shape[1] == body["image_width"]
     assert preview.shape[0] == body["image_height"]
+    wall = preview[8, 8].astype(np.float32)
+    assert body["holds"]
     for hold in body["holds"]:
         assert "role" not in hold
         assert 0 <= hold["cx"] <= body["image_width"]
         assert 0 <= hold["cy"] <= body["image_height"]
+        pixel = preview[int(round(hold["cy"])), int(round(hold["cx"]))].astype(np.float32)
+        assert float(np.linalg.norm(pixel - wall)) > 40
 
 
 def test_detect_accepts_octet_stream_jpeg(client) -> None:
@@ -204,6 +209,21 @@ def test_hold_out_has_no_role() -> None:
         contour=[],
     ).model_dump()
     assert "role" not in dumped
+
+
+def test_detect_preview_is_long_edge_working_space(client) -> None:
+    payload = jpeg_bytes((2000, 1200), color=(58, 62, 70))
+    response = client.post(
+        "/api/detect",
+        files={"file": ("wall.jpg", payload, "image/jpeg")},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert max(body["image_width"], body["image_height"]) == LONG_EDGE_PX
+    preview = _preview_bgr(body)
+    assert preview.shape[1] == body["image_width"]
+    assert preview.shape[0] == body["image_height"]
+    assert preview.shape != (1200, 2000, 3)
 
 
 def test_detect_preview_follows_exif(client) -> None:
