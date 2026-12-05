@@ -28,6 +28,7 @@ html,
 body,
 #root {
   min-height: 100svh;
+  min-height: 100dvh;
   margin: 0;
   background: var(--color-paper);
   color: var(--color-ink);
@@ -48,8 +49,10 @@ select {
 .app {
   width: min(28rem, 100%);
   min-height: 100svh;
+  min-height: 100dvh;
   margin: 0 auto;
-  padding: 0.85rem var(--space) 1.4rem;
+  padding: calc(0.85rem + env(safe-area-inset-top)) max(var(--space), env(safe-area-inset-right))
+    calc(1.4rem + env(safe-area-inset-bottom)) max(var(--space), env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
@@ -58,7 +61,7 @@ select {
 @media (min-width: 900px) {
   .app {
     width: min(32rem, 100%);
-    padding-top: 1.6rem;
+    padding-top: calc(1.6rem + env(safe-area-inset-top));
   }
 }
 
@@ -107,7 +110,8 @@ select {
 .hint,
 .copy,
 .fine,
-.kicker {
+.kicker,
+.counts {
   margin: 0;
 }
 
@@ -176,11 +180,18 @@ select {
   transform: translateY(1px);
 }
 
-.fine {
+.fine,
+.counts {
   color: var(--color-muted);
   font-size: 0.82rem;
   line-height: 1.45;
   max-width: 42ch;
+}
+
+.counts {
+  font-family: var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .kicker {
@@ -189,6 +200,16 @@ select {
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--color-muted);
+}
+
+.kicker--pulse {
+  animation: pulse 1.2s var(--ease) infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
 }
 
 .copy {
@@ -202,20 +223,34 @@ select {
   background: #050306;
   border-radius: 1.35rem;
   overflow: hidden;
-  display: grid;
-  place-items: center;
 }
 
 .stage__frame {
   position: relative;
   width: 100%;
+  min-height: 12rem;
 }
 
 .stage__photo,
 .stage__overlay {
   display: block;
+}
+
+.stage__photo {
+  position: absolute;
+  inset: 0;
   width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+}
+
+.stage__photo--reading {
+  position: static;
   height: auto;
+  object-fit: contain;
+  max-height: 62svh;
 }
 
 .stage__overlay {
@@ -228,7 +263,6 @@ select {
 
 .stage__num {
   font-family: var(--font-display);
-  font-size: 18px;
   font-weight: 800;
 }
 
@@ -260,16 +294,66 @@ select {
   background: rgb(200 255 26 / 0.12);
 }
 
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.swatch {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 999px;
+  border: 2px solid currentColor;
+  box-sizing: border-box;
+}
+
+.swatch--start {
+  border-color: var(--color-lime);
+  background: var(--color-lime);
+}
+
+.swatch--used {
+  border-color: #a78bfa;
+  background: #a78bfa;
+}
+
+.swatch--finish {
+  border-color: #ffd60a;
+  background: #ffd60a;
+}
+
+.swatch--off {
+  border-color: rgba(253, 246, 242, 0.55);
+  background: transparent;
+}
+
 .fields {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0.75rem;
+  min-width: 0;
 }
 
 .fields label {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
+  min-width: 0;
   font-family: var(--font-mono);
   font-size: 0.68rem;
   letter-spacing: 0.12em;
@@ -279,6 +363,9 @@ select {
 
 .fields input,
 .fields select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: var(--tap);
   border: none;
   border-radius: 1.1rem;

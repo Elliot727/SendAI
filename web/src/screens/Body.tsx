@@ -30,6 +30,11 @@ type Props = {
 
 export function Body(props: Props) {
   const cueReady = Boolean(props.cueA && props.cueB);
+  const heightOk = Number(props.heightCm) >= 100 && Number(props.heightCm) <= 230;
+  const reachOk = props.reachAs === "ape_index" || Number(props.wingspan) > 0;
+  const scaleOk = !cueReady || Number(props.scaleLength) > 0;
+  const canPlan = heightOk && reachOk && scaleOk && !props.busy;
+
   return (
     <main className="panel">
       <Overlay
@@ -41,47 +46,46 @@ export function Body(props: Props) {
         onTap={(x, y) => props.onTap(x, y)}
       />
       <p className="hint">
-        Tap two points on a known length (a 40 cm volume, a tape mark). Distances come from that line, not from a
-        model inventing centimetres.
+        Tap two points on a known length. Distances come from that line. Skip it and centimetres use a
+        12 cm hold-width assumption.
       </p>
       <div className="fields">
         <label>
-          Scale length
+          Height cm
           <input
             inputMode="decimal"
-            value={props.scaleLength}
-            onChange={(event) => props.onScaleLength(event.target.value)}
+            value={props.heightCm}
+            autoComplete="off"
+            onChange={(event) => props.onHeight(event.target.value)}
           />
         </label>
         <label>
-          Unit
-          <input value="cm" readOnly />
-        </label>
-        <label>
-          Height
-          <input inputMode="decimal" value={props.heightCm} onChange={(event) => props.onHeight(event.target.value)} />
-        </label>
-        <label>
-          Grade
+          Font grade
           <select value={props.grade} onChange={(event) => props.onGrade(event.target.value)}>
             {FONT_GRADES.map((grade) => (
               <option key={grade} value={grade}>
-                Font {grade}
+                {grade}
               </option>
             ))}
           </select>
         </label>
         {props.reachAs === "ape_index" ? (
           <label>
-            Ape index
-            <input inputMode="decimal" value={props.ape} onChange={(event) => props.onApe(event.target.value)} />
+            Ape index cm
+            <input
+              inputMode="decimal"
+              value={props.ape}
+              autoComplete="off"
+              onChange={(event) => props.onApe(event.target.value)}
+            />
           </label>
         ) : (
           <label>
-            Wingspan
+            Wingspan cm
             <input
               inputMode="decimal"
               value={props.wingspan}
+              autoComplete="off"
               onChange={(event) => props.onWingspan(event.target.value)}
             />
           </label>
@@ -89,14 +93,31 @@ export function Body(props: Props) {
         <label>
           Reach as
           <select value={props.reachAs} onChange={(event) => props.onReachAs(event.target.value as ReachAs)}>
-            <option value="ape_index">Ape index cm</option>
-            <option value="wingspan">Wingspan cm</option>
+            <option value="ape_index">Ape index</option>
+            <option value="wingspan">Wingspan</option>
           </select>
         </label>
+        <label>
+          Scale length cm
+          <input
+            inputMode="decimal"
+            value={props.scaleLength}
+            autoComplete="off"
+            onChange={(event) => props.onScaleLength(event.target.value)}
+          />
+        </label>
       </div>
-      <p className="fine">{cueReady ? "Scale cue set on the photo." : "No cue yet — centimetres will use a 12 cm hold-width assumption."}</p>
-      {props.error ? <p className="banner banner--error">{props.error}</p> : null}
-      <Button onClick={props.onPlan} disabled={props.busy || !props.heightCm}>
+      <p className="fine">
+        {cueReady
+          ? "Scale cue set on the photo."
+          : "No cue yet — centimetres will use a 12 cm hold-width assumption."}
+      </p>
+      {props.error ? (
+        <p className="banner banner--error" role="alert">
+          {props.error}
+        </p>
+      ) : null}
+      <Button onClick={props.onPlan} disabled={!canPlan}>
         {props.busy ? "Building…" : "Build the sequence"}
       </Button>
       <Button variant="ghost" onClick={props.onBack}>

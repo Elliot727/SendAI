@@ -18,19 +18,24 @@ export function Capture({ error, onFile }: Props) {
   return (
     <main className="capture">
       <div className="capture__copy">
+        <p className="kicker">Indoor boulders</p>
         <h1>Read the wall.</h1>
-        <p>Photograph a gym boulder. Confirm the holds that are in. Get a numbered sequence sized to your reach.</p>
+        <p>
+          Photograph or upload a gym problem. Confirm the holds that are in. Get a numbered sequence
+          sized to your reach.
+        </p>
       </div>
       <div className="capture__actions">
-        {error ? <p className="banner banner--error">{error}</p> : null}
+        {error ? (
+          <p className="banner banner--error" role="alert">
+            {error}
+          </p>
+        ) : null}
         <Button onClick={() => camera.current?.click()}>Photograph the problem</Button>
         <Button variant="ghost" onClick={() => library.current?.click()}>
           Upload a photo
         </Button>
-        <p className="fine">
-          Indoor commercial boulders. Holds are read with classical computer vision — no model, no cloud vision API.
-          You confirm every hold before beta is built.
-        </p>
+        <p className="fine">JPEG or PNG. You confirm every hold — nothing is marked used until you tap it.</p>
       </div>
       <input
         ref={camera}

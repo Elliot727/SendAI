@@ -29,6 +29,8 @@ export type DetectResponse = {
   clusters: Cluster[];
   image_width: number;
   image_height: number;
+  /** Base64 JPEG of the working-space bitmap hold coordinates live in. */
+  preview_jpeg: string;
 };
 
 export type Move = {
@@ -82,4 +84,7 @@ export const FONT_GRADES = [
   "7C",
   "7C+",
   "8A",
+  "8A+",
+  "8B",
+  "8B+",
 ] as const;

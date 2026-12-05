@@ -13,6 +13,10 @@ type Props = {
   onReset: () => void;
 };
 
+function styleLabel(style: string): string {
+  return style.replaceAll("_", " ");
+}
+
 export function Beta({ src, width, height, holds, moves, index, onIndex, onReset }: Props) {
   const current = moves.find((move) => move.index === index) ?? null;
   const empty = moves.length === 0;
@@ -31,14 +35,15 @@ export function Beta({ src, width, height, holds, moves, index, onIndex, onReset
         <div className="empty">
           <p className="kicker">Sequence</p>
           <p className="hint">
-            No sequence from these holds and this reach. Check start, finish, and the scale cue, then build again.
+            No sequence from these holds and this reach. Check start, finish, and the scale cue, then
+            build again.
           </p>
         </div>
       ) : (
         <>
           <p className="kicker">
             Move {index} of {moves.length}
-            {current ? ` · ${current.style.replace("_", " ")} · ${current.grip}` : ""}
+            {current ? ` · ${styleLabel(current.style)} · ${current.grip}` : ""}
           </p>
           <p className="copy">{current?.copy}</p>
           <div className="pager">
