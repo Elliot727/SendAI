@@ -18,7 +18,7 @@ def test_plan_requires_two_starts_and_finish(climber) -> None:
         plan([hold("a", 10, 200, "start"), hold("b", 40, 20, "finish")], climber)
 
 
-def test_plan_returns_empty_sequence_with_scale(climber) -> None:
+def test_plan_returns_sequence_with_scale(climber) -> None:
     holds = [
         hold("s1", 40, 200, "start"),
         hold("s2", 80, 200, "start"),
@@ -32,15 +32,16 @@ def test_plan_returns_empty_sequence_with_scale(climber) -> None:
         cue_b=(40.0, 0.0),
         cue_length_cm=12.0,
     )
-    assert result.moves == ()
     assert result.sequence.start_hold_ids == ("s1", "s2")
     assert result.sequence.finish_hold_id == "f1"
+    assert result.moves
+    assert result.moves[-1].hold_id == "f1"
     assert result.scale.source == "cue"
     assert result.envelope.height_cm == 178.0
     assert result.envelope.wingspan_cm == 182.0
 
 
-def test_plan_sequence_extracts_terminals(climber) -> None:
+def test_plan_sequence_reaches_finish(climber) -> None:
     from sendai.geometry import reach_envelope, resolve_scale
 
     holds = [
@@ -51,6 +52,8 @@ def test_plan_sequence_extracts_terminals(climber) -> None:
     scale = resolve_scale(cue_a=(0, 0), cue_b=(10, 0), cue_length_cm=10)
     envelope = reach_envelope(climber)
     sequence = plan_sequence(holds, scale, envelope)
-    assert sequence.moves == ()
     assert sequence.start_hold_ids == ("s1", "s2")
     assert sequence.finish_hold_id == "f1"
+    assert sequence.moves
+    assert sequence.moves[-1].hold_id == "f1"
+    assert sequence.moves[-1].limb in {"left_hand", "right_hand", "match"}
