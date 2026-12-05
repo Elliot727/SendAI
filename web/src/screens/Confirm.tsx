@@ -2,7 +2,13 @@ import { Button } from "../components/Shell";
 import { Overlay } from "../components/Overlay";
 import type { Hold, HoldRole } from "../types";
 
-const MODES: HoldRole[] = ["start", "used", "finish", "off"];
+const MODES: { id: HoldRole | "add"; label: string }[] = [
+  { id: "start", label: "Start" },
+  { id: "used", label: "Used" },
+  { id: "finish", label: "Finish" },
+  { id: "off", label: "Off" },
+  { id: "add", label: "Add" },
+];
 
 type Props = {
   src: string;
@@ -19,28 +25,52 @@ type Props = {
 
 export function Confirm({ src, width, height, holds, mode, error, onMode, onTap, onContinue, onRetake }: Props) {
   const starts = holds.filter((hold) => hold.role === "start").length;
+  const used = holds.filter((hold) => hold.role === "used").length;
   const finishes = holds.filter((hold) => hold.role === "finish").length;
   const ready = starts >= 2 && finishes >= 1;
+  const empty = holds.length === 0;
 
   return (
     <main className="panel">
       <Overlay src={src} width={width} height={height} holds={holds} onTap={onTap} />
-      <div className="mode-row">
+      <div className="mode-row" role="tablist" aria-label="Hold role">
         {MODES.map((item) => (
-          <Button key={item} variant="mode" active={mode === item} onClick={() => onMode(item)}>
-            {item}
+          <Button key={item.id} variant="mode" active={mode === item.id} onClick={() => onMode(item.id)}>
+            {item.label}
           </Button>
         ))}
-        <Button variant="mode" active={mode === "add"} onClick={() => onMode("add")}>
-          Add
-        </Button>
       </div>
-      <p className="hint">
-        {holds.length === 0
-          ? "No holds came back from this photo. Add them on the wall — two starts, used holds, and a finish."
-          : "Detection proposes; holds start unmarked. Tap to mark start, used, or finish. 2 start · 1 finish."}
+      <p className="counts" aria-live="polite">
+        {starts} start · {used} used · {finishes} finish
       </p>
-      {error ? <p className="banner banner--error">{error}</p> : null}
+      <ul className="legend">
+        <li>
+          <span className="swatch swatch--start" />
+          Start
+        </li>
+        <li>
+          <span className="swatch swatch--used" />
+          Used
+        </li>
+        <li>
+          <span className="swatch swatch--finish" />
+          Finish
+        </li>
+        <li>
+          <span className="swatch swatch--off" />
+          Off
+        </li>
+      </ul>
+      <p className="hint">
+        {empty
+          ? "No holds came back from this photo. Use Add to place them — two starts, the holds in the problem, and a finish."
+          : "Holds start unmarked. Nothing is in the problem until you tap it. Off leaves a hold out. Add places a missed hold."}
+      </p>
+      {error ? (
+        <p className="banner banner--error" role="alert">
+          {error}
+        </p>
+      ) : null}
       <Button onClick={onContinue} disabled={!ready}>
         These are the holds
       </Button>

@@ -29,16 +29,21 @@ function asBare(holds: Hold[]): Omit<Hold, "role">[] {
   }));
 }
 
-function withRoles(holds: Omit<Hold, "role">[], clusterId: string | null): Hold[] {
+/** Detection proposes geometry only. Nothing is in the problem until the climber taps it. */
+function asUnconfirmed(holds: Omit<Hold, "role">[], clusterId: string | null): Hold[] {
   return holds
     .filter((hold) => !clusterId || hold.cluster_id === clusterId || hold.cluster_id === "manual")
     .map((hold) => ({ ...hold, role: "off" as const }));
 }
 
+function previewSrc(jpeg: string): string {
+  return `data:image/jpeg;base64,${jpeg}`;
+}
+
 export function App() {
   const [step, setStep] = useState<Step>("capture");
   const [error, setError] = useState<string | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
+  const [readingSrc, setReadingSrc] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [clusterId, setClusterId] = useState<string | null>(null);
   const [mode, setMode] = useState<HoldRole | "add">("start");
@@ -55,9 +60,13 @@ export function App() {
   const [busy, setBusy] = useState(false);
   const added = useRef(0);
 
+  function forgetReading() {
+    if (readingSrc) URL.revokeObjectURL(readingSrc);
+    setReadingSrc(null);
+  }
+
   function reset() {
-    if (preview) URL.revokeObjectURL(preview);
-    setPreview(null);
+    forgetReading();
     setSession(null);
     setClusterId(null);
     setMode("start");
@@ -66,39 +75,43 @@ export function App() {
     setMoves([]);
     setMoveIndex(1);
     setError(null);
+    setBusy(false);
     setStep("capture");
   }
 
   async function onFile(file: File) {
     setError(null);
-    if (preview) URL.revokeObjectURL(preview);
-    const src = URL.createObjectURL(file);
-    setPreview(src);
+    forgetReading();
+    const blobSrc = URL.createObjectURL(file);
+    setReadingSrc(blobSrc);
     setStep("reading");
     try {
       const result = await detectWall(file);
+      URL.revokeObjectURL(blobSrc);
+      setReadingSrc(null);
       const next: Session = {
-        src,
+        src: previewSrc(result.preview_jpeg),
         width: result.image_width,
         height: result.image_height,
-        holds: withRoles(result.holds, null),
+        holds: asUnconfirmed(result.holds, null),
         clusters: result.clusters,
       };
-      setSession(next);
       if (result.clusters.length > 1) {
         setClusterId(result.clusters[0]?.id ?? null);
+        setSession(next);
         setStep("colour");
       } else {
-        setClusterId(result.clusters[0]?.id ?? null);
+        const cluster = result.clusters[0]?.id ?? null;
+        setClusterId(cluster);
         setSession({
           ...next,
-          holds: withRoles(result.holds, result.clusters[0]?.id ?? null),
+          holds: asUnconfirmed(result.holds, cluster),
         });
         setStep("confirm");
       }
     } catch (err) {
-      URL.revokeObjectURL(src);
-      setPreview(null);
+      URL.revokeObjectURL(blobSrc);
+      setReadingSrc(null);
       setError(err instanceof Error ? err.message : "Could not read that photo.");
       setStep("capture");
     }
@@ -135,8 +148,23 @@ export function App() {
   async function onPlan() {
     if (!session) return;
     const height = Number(heightCm);
-    if (!Number.isFinite(height)) {
-      setError("Enter your height in centimetres.");
+    if (!Number.isFinite(height) || height < 100 || height > 230) {
+      setError("Height must be between 100 and 230 cm.");
+      return;
+    }
+    if (reachAs === "wingspan") {
+      const span = Number(wingspan);
+      if (!Number.isFinite(span) || span <= 0) {
+        setError("Enter your wingspan in centimetres.");
+        return;
+      }
+    }
+    if ((cueA && !cueB) || (!cueA && cueB)) {
+      setError("Tap two points on a known length, or clear the scale line.");
+      return;
+    }
+    if (cueA && cueB && !(Number(scaleLength) > 0)) {
+      setError("Enter the length of the scale line in centimetres.");
       return;
     }
     setBusy(true);
@@ -178,13 +206,15 @@ export function App() {
     <Shell step={stepLabel}>
       {step === "capture" ? <Capture error={error} onFile={onFile} /> : null}
       {step === "reading" ? (
-        <main className="panel">
-          {preview ? (
+        <main className="panel" aria-busy="true">
+          {readingSrc ? (
             <div className="stage">
-              <img src={preview} alt="Gym wall" className="stage__photo" />
+              <div className="stage__frame">
+                <img src={readingSrc} alt="Gym wall" className="stage__photo stage__photo--reading" />
+              </div>
             </div>
           ) : null}
-          <p className="kicker">Reading holds.</p>
+          <p className="kicker kicker--pulse">Reading holds</p>
         </main>
       ) : null}
       {step === "colour" && session ? (
@@ -197,10 +227,10 @@ export function App() {
           selected={clusterId ?? ""}
           onSelect={(id) => setClusterId(id)}
           onContinue={() => {
-            if (!session || !clusterId) return;
+            if (!session) return;
             setSession({
               ...session,
-              holds: withRoles(asBare(session.holds), clusterId),
+              holds: asUnconfirmed(asBare(session.holds), clusterId),
             });
             setStep("confirm");
           }}
@@ -254,7 +284,10 @@ export function App() {
             }
           }}
           onPlan={onPlan}
-          onBack={() => setStep("confirm")}
+          onBack={() => {
+            setError(null);
+            setStep("confirm");
+          }}
         />
       ) : null}
       {step === "beta" && session ? (

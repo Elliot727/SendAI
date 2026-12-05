@@ -1,8 +1,21 @@
 from __future__ import annotations
 
+import base64
+
+import cv2
+import numpy as np
+
 from sendai.detect import MAX_DECODE_BYTES, MSG_HEIC, MSG_UNREADABLE
 from sendai.pipeline import MIN_FINISHES, MIN_STARTS
+from server.app import HoldOut
 from tests.conftest import jpeg_bytes
+
+
+def _preview_bgr(body: dict) -> np.ndarray:
+    raw = base64.b64decode(body["preview_jpeg"])
+    image = cv2.imdecode(np.frombuffer(raw, dtype=np.uint8), cv2.IMREAD_COLOR)
+    assert image is not None
+    return image
 
 
 def test_health(client) -> None:
@@ -22,6 +35,9 @@ def test_detect_blank_wall_stays_empty(client, wall_png: bytes) -> None:
     assert body["clusters"] == []
     assert body["image_width"] == 180
     assert body["image_height"] == 240
+    preview = _preview_bgr(body)
+    assert preview.shape[1] == 180
+    assert preview.shape[0] == 240
 
 
 def test_detect_coloured_wall_returns_photo_space(client, gym_wall_png: bytes) -> None:
@@ -35,6 +51,13 @@ def test_detect_coloured_wall_returns_photo_space(client, gym_wall_png: bytes) -
     assert isinstance(body["clusters"], list)
     assert body["image_width"] == 180
     assert body["image_height"] == 240
+    preview = _preview_bgr(body)
+    assert preview.shape[1] == body["image_width"]
+    assert preview.shape[0] == body["image_height"]
+    for hold in body["holds"]:
+        assert "role" not in hold
+        assert 0 <= hold["cx"] <= body["image_width"]
+        assert 0 <= hold["cy"] <= body["image_height"]
 
 
 def test_detect_accepts_octet_stream_jpeg(client) -> None:
@@ -167,6 +190,35 @@ def test_plan_endpoint_search_budget_is_422(client, monkeypatch) -> None:
     response = client.post("/api/plan", json=payload)
     assert response.status_code == 422
     assert "beta in time" in response.json()["detail"]
+
+
+def test_hold_out_has_no_role() -> None:
+    dumped = HoldOut(
+        id="h1",
+        cx=10,
+        cy=20,
+        radius=8,
+        hue=12,
+        cluster_id="c1",
+        bbox=(0, 0, 16, 16),
+        contour=[],
+    ).model_dump()
+    assert "role" not in dumped
+
+
+def test_detect_preview_follows_exif(client) -> None:
+    payload = jpeg_bytes((80, 40), orientation=6)
+    response = client.post(
+        "/api/detect",
+        files={"file": ("wall.jpg", payload, "image/jpeg")},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["image_width"] == 40
+    assert body["image_height"] == 80
+    preview = _preview_bgr(body)
+    assert preview.shape[1] == 40
+    assert preview.shape[0] == 80
 
 
 def test_plan_endpoint_validates_starts(client) -> None:

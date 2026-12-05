@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import base64
 from pathlib import Path
 from typing import Literal
 
+import cv2
+import numpy as np
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -83,6 +86,20 @@ class DetectResponse(BaseModel):
     clusters: list[ClusterOut]
     image_width: int
     image_height: int
+    preview_jpeg: str
+
+
+def encode_working_jpeg(image: np.ndarray, quality: int = 88) -> str:
+    """JPEG of the EXIF-oriented, long-edge-capped working bitmap.
+
+    Overlay coordinates are in this photo space. The gym UI must render this
+    preview, not the original upload, or rings miss the holds.
+    """
+    prepared = np.ascontiguousarray(image)
+    ok, encoded = cv2.imencode(".jpg", prepared, [int(cv2.IMWRITE_JPEG_QUALITY), quality])
+    if not ok:
+        raise ImageError("Could not encode the wall photo.")
+    return base64.b64encode(encoded.tobytes()).decode("ascii")
 
 
 class MoveOut(BaseModel):
@@ -155,6 +172,7 @@ async def api_detect(file: UploadFile = File(...)) -> DetectResponse:
     try:
         image = decode_image(data)
         result = detect(image)
+        preview_jpeg = encode_working_jpeg(image)
     except ImageTooLargeError as exc:
         raise HTTPException(status_code=413, detail=str(exc)) from exc
     except UnsupportedImageError as exc:
@@ -189,6 +207,7 @@ async def api_detect(file: UploadFile = File(...)) -> DetectResponse:
         ],
         image_width=result.image_width,
         image_height=result.image_height,
+        preview_jpeg=preview_jpeg,
     )
 
 
