@@ -101,7 +101,7 @@ def test_detect_oversize_is_413(client) -> None:
     assert response.status_code == 413
 
 
-def test_plan_endpoint_empty_sequence(client) -> None:
+def test_plan_endpoint_returns_sequence(client) -> None:
     payload = {
         "holds": [
             _hold("s1", 40, 200, "start"),
@@ -123,13 +123,50 @@ def test_plan_endpoint_empty_sequence(client) -> None:
     response = client.post("/api/plan", json=payload)
     assert response.status_code == 200
     body = response.json()
-    assert body["moves"] == []
+    assert body["moves"]
+    assert body["moves"][-1]["hold_id"] == "f1"
     assert body["start_hold_ids"] == ["s1", "s2"]
     assert body["finish_hold_id"] == "f1"
+    assert body["moves"][-1]["limb"] in {
+        "left_hand",
+        "right_hand",
+        "match",
+    }
+    assert body["moves"][-1]["style"] in {
+        "static",
+        "dyno",
+        "drop_knee",
+        "heel_hook",
+        "toe_hook",
+        "lock_off",
+        "flag",
+        "mantle",
+    }
     assert body["scale"]["source"] == "cue"
     assert body["envelope"]["wingspan_cm"] == 182
     assert MIN_STARTS == 2
     assert MIN_FINISHES == 1
+
+
+def test_plan_endpoint_search_budget_is_422(client, monkeypatch) -> None:
+    from sendai.sequence import SearchBudgetExceeded
+
+    def boom(*_args, **_kwargs):
+        raise SearchBudgetExceeded("A* expanded 1 states without a goal")
+
+    monkeypatch.setattr("sendai.pipeline.plan_sequence", boom)
+    payload = {
+        "holds": [
+            _hold("s1", 40, 200, "start"),
+            _hold("s2", 90, 200, "start"),
+            _hold("f1", 70, 40, "finish"),
+        ],
+        "climber": {"height_cm": 178, "grade": "6A"},
+        "scale": {"cue_a": [0, 0], "cue_b": [10, 0], "cue_length_cm": 12},
+    }
+    response = client.post("/api/plan", json=payload)
+    assert response.status_code == 422
+    assert "beta in time" in response.json()["detail"]
 
 
 def test_plan_endpoint_validates_starts(client) -> None:
