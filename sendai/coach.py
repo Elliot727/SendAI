@@ -1,13 +1,6 @@
-"""Templated climber-language copy from geometry.
-
-Copy is assembled from limb, grip, style, and reach — never from a language
-model. Style lines are clauses so they can follow a reach cue; match does not
-take “on the”; full-reach applies to hands only.
-"""
-
 from __future__ import annotations
 
-from sendai.types import Grip, Limb, Move, ReachEnvelope, SequenceResult, Style
+from sendai.types import Limb, Move, ReachEnvelope, SequenceResult
 
 _LIMB: dict[Limb, str] = {
     "left_hand": "Left hand",
@@ -17,65 +10,30 @@ _LIMB: dict[Limb, str] = {
     "match": "Match",
 }
 
-# Clauses, not title-cased sentences — they follow an em dash on full reach.
-_STYLE: dict[Style, str] = {
-    "static": "stay compact and move static",
-    "dyno": "commit; this is a dyno",
-    "drop_knee": "drop the knee and rotate through the hip",
-    "heel_hook": "hook the heel and pull the hip in",
-    "toe_hook": "toe-hook and keep tension through the core",
-    "lock_off": "lock off and take the next hold on a quiet flag",
-    "flag": "flag the free leg to keep the swing out",
-    "mantle": "mantle and press the hip to the wall",
-}
-
-_GRIP: dict[Grip, str] = {
-    "jug": "jug",
-    "crimp": "crimp",
-    "pinch": "pinch",
-    "sloper": "sloper",
-    "pocket": "pocket",
-    "edge": "edge",
-    "volume": "volume",
-}
-
-_HAND_LIMBS: frozenset[Limb] = frozenset({"left_hand", "right_hand", "match"})
-
-
-def _hold_phrase(limb: Limb, grip: str) -> str:
-    if limb == "match":
-        return f"Match the {grip}"
-    return f"{_LIMB[limb]} on the {grip}"
-
-
-def _sentence(clause: str) -> str:
-    return clause[:1].upper() + clause[1:] + "."
+_REACH_LIMBS = frozenset({"left_hand", "right_hand", "match"})
 
 
 def describe_move(move: Move, envelope: ReachEnvelope) -> str:
-    """One or two sentences of spotting copy for a single move."""
+    """Spotting copy for one move.
+
+    ``move.distance_cm`` is centimetres up the wall. Image ``Hold.cy``
+    increases downward. Sequence flips before this function runs.
+    """
     if envelope.max_reach_cm <= 0:
         raise ValueError("reach envelope is empty")
-    grip = _GRIP[move.grip]
-    phrase = _hold_phrase(move.limb, grip)
-    style = _STYLE[move.style]
-    hand = move.limb in _HAND_LIMBS
-    stretched = hand and move.distance_cm > envelope.comfortable_reach_cm
+    if move.index < 1:
+        raise ValueError("index must be >= 1")
 
-    if move.index == 1:
-        head = f"{phrase} to start."
-        if hand:
-            return f"{head} Set the shoulders before you leave the ground, and {style}."
-        return f"{head} {_sentence(style)}"
-    if stretched:
-        return f"{phrase}. It is at full reach — {style}."
-    return f"{phrase}. {_sentence(style)}"
+    full = (
+        move.limb in _REACH_LIMBS
+        and move.distance_cm > envelope.comfortable_reach_cm
+    )
+    return _spot(move, _head(move, full))
 
 
 def describe_sequence(
     sequence: SequenceResult, envelope: ReachEnvelope
 ) -> tuple[Move, ...]:
-    """Return the sequence moves with `copy` filled from geometry."""
     return tuple(
         Move(
             index=move.index,
@@ -89,3 +47,55 @@ def describe_sequence(
         )
         for move in sequence.moves
     )
+
+
+def _head(move: Move, full: bool) -> str:
+    grip = move.grip
+    if move.limb == "match":
+        head = f"Match the {grip}"
+    elif move.index == 1:
+        head = f"{_LIMB[move.limb]} on the {grip}"
+    else:
+        head = f"{_LIMB[move.limb]} to the {grip}"
+    if full:
+        head += " at full reach"
+    if move.index == 1:
+        head += " to start"
+    return head
+
+
+def _opposite_side(limb: Limb) -> str:
+    if limb.startswith("left"):
+        return "right"
+    if limb.startswith("right"):
+        return "left"
+    return "right"
+
+
+def _spot(move: Move, head: str) -> str:
+    style = move.style
+    if style == "static":
+        return f"{head}. Smear and stay tight."
+    if style == "dyno":
+        return f"Dyno {_lower_first(head)}. Commit."
+    if style == "drop_knee":
+        return f"Drop the {_opposite_side(move.limb)} knee. {head}."
+    if style == "heel_hook":
+        if move.limb in {"left_foot", "right_foot"}:
+            return f"Heel-hook the {move.grip}. {_LIMB[move.limb]}."
+        return f"Heel-hook. {head}."
+    if style == "toe_hook":
+        return f"Toe-hook the {move.grip}. {_LIMB[move.limb]}."
+    if style == "lock_off":
+        return f"{head}. Lock off."
+    if style == "flag":
+        return f"{head}. Flag the free leg."
+    if style == "mantle":
+        return f"Mantle the {move.grip}. {_LIMB[move.limb]}."
+    raise ValueError(f"unknown style {style!r}")
+
+
+def _lower_first(text: str) -> str:
+    if not text:
+        return text
+    return text[0].lower() + text[1:]
