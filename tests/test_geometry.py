@@ -32,9 +32,15 @@ def test_wingspan_from_wingspan() -> None:
 def test_reach_envelope_shrinks_with_grade() -> None:
     easy = reach_envelope(Climber(height_cm=175.0, grade="6A", ape_index_cm=0.0))
     hard = reach_envelope(Climber(height_cm=175.0, grade="7C", ape_index_cm=0.0))
-    assert easy.max_reach_cm == hard.max_reach_cm == 87.5
+    assert easy.max_reach_cm == hard.max_reach_cm == 175.0
     assert hard.comfortable_reach_cm < easy.comfortable_reach_cm
     assert grade_factor("6A") == pytest.approx(1.0)
+
+
+def test_160cm_climber_max_reach_covers_a_metre() -> None:
+    env = reach_envelope(Climber(height_cm=160.0, grade="6A", ape_index_cm=0.0))
+    assert env.max_reach_cm >= 100.0
+    assert env.max_reach_cm == pytest.approx(160.0)
 
 
 def test_scale_from_cue() -> None:

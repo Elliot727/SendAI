@@ -79,8 +79,8 @@ def grade_factor(grade: str) -> float:
 def reach_envelope(climber: Climber) -> ReachEnvelope:
     span = wingspan_cm(climber)
     factor = grade_factor(climber.grade)
-    max_reach = span / 2.0
-    comfortable = max_reach * 0.88 * factor
+    max_reach = span
+    comfortable = (span / 2.0) * 0.88 * factor
     return ReachEnvelope(
         height_cm=float(climber.height_cm),
         wingspan_cm=span,
