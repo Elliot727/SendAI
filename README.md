@@ -32,21 +32,21 @@ Detection, sequence search, and coach templates are stable interfaces. Fill thos
 
 ## Run
 
-Python 3.11+ and Node 22.
+Python 3.11+, [uv](https://docs.astral.sh/uv/) 0.13+, and Node 22.
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
+uv sync
 cd web && npm install && npm run build && cd ..
-uvicorn server.app:app --reload --port 8000
+uv run uvicorn server.app:app --reload --port 8000
 ```
 
 Open `http://127.0.0.1:8000`. For UI work, run `npm run dev` in `web/` (proxies `/api` to port 8000) alongside uvicorn.
 
 ```bash
-pytest
+uv run pytest
 ```
+
+Installs are locked in `uv.lock`. `uv sync --locked` fails if that file is stale. pip still works during the transition: `pip install -e ".[dev]"` or `pip install -r requirements-dev.txt && pip install -e .`.
 
 ## Out of this version
 
