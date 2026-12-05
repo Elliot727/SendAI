@@ -172,7 +172,7 @@ def test_plan_endpoint_returns_sequence(client) -> None:
     }
     assert body["scale"]["source"] == "cue"
     assert body["envelope"]["wingspan_cm"] == 182
-    assert MIN_STARTS == 2
+    assert MIN_STARTS == 1
     assert MIN_FINISHES == 1
 
 
@@ -243,13 +243,28 @@ def test_detect_preview_follows_exif(client) -> None:
 
 def test_plan_endpoint_validates_starts(client) -> None:
     payload = {
-        "holds": [_hold("s1", 40, 200, "start"), _hold("f1", 70, 40, "finish")],
+        "holds": [_hold("f1", 70, 40, "finish")],
         "climber": {"height_cm": 178, "grade": "6A"},
         "scale": {"cue_a": [0, 0], "cue_b": [10, 0], "cue_length_cm": 12},
     }
     response = client.post("/api/plan", json=payload)
     assert response.status_code == 422
-    assert "two start" in response.json()["detail"]
+    assert "start" in response.json()["detail"]
+
+
+def test_plan_endpoint_accepts_matched_start(client) -> None:
+    payload = {
+        "holds": [_hold("s1", 10, 200, "start"), _hold("f1", 40, 20, "finish")],
+        "climber": {"height_cm": 178, "grade": "6A"},
+        "scale": {"cue_a": [0, 0], "cue_b": [40, 0], "cue_length_cm": 12},
+    }
+    response = client.post("/api/plan", json=payload)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["start_hold_ids"] == ["s1"]
+    assert body["finish_hold_id"] == "f1"
+    assert body["moves"]
+    assert body["moves"][-1]["hold_id"] == "f1"
 
 
 def _hold(hold_id: str, cx: float, cy: float, role: str) -> dict:

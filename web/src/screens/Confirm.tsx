@@ -27,8 +27,9 @@ export function Confirm({ src, width, height, holds, mode, error, onMode, onTap,
   const starts = holds.filter((hold) => hold.role === "start").length;
   const used = holds.filter((hold) => hold.role === "used").length;
   const finishes = holds.filter((hold) => hold.role === "finish").length;
-  const ready = starts >= 2 && finishes >= 1;
+  const ready = starts >= 1 && finishes >= 1;
   const empty = holds.length === 0;
+  const startCount = starts === 1 ? "1 start (match)" : `${starts} start`;
 
   return (
     <main className="panel">
@@ -41,7 +42,7 @@ export function Confirm({ src, width, height, holds, mode, error, onMode, onTap,
         ))}
       </div>
       <p className="counts" aria-live="polite">
-        {starts} start · {used} used · {finishes} finish
+        {startCount} · {used} used · {finishes} finish
       </p>
       <ul className="legend">
         <li>
@@ -63,8 +64,8 @@ export function Confirm({ src, width, height, holds, mode, error, onMode, onTap,
       </ul>
       <p className="hint">
         {empty
-          ? "No holds came back from this photo. Use Add to place them — two starts, the holds in the problem, and a finish."
-          : "Holds start unmarked. Nothing is in the problem until you tap it. Off leaves a hold out. Add places a missed hold."}
+          ? "No holds came back from this photo. Use Add to place them — a start (one hold is a match), the holds in the problem, and a finish."
+          : "Holds start unmarked. One start hold, or Start twice on the same hold, is a match — both hands. Two start holds are one hand each. Off leaves a hold out. Add places a missed hold."}
       </p>
       {error ? (
         <p className="banner banner--error" role="alert">

@@ -13,9 +13,25 @@ def test_detect_pipeline_empty_holds(wall_bgr) -> None:
     assert result.image_width == 180
 
 
-def test_plan_requires_two_starts_and_finish(climber) -> None:
-    with pytest.raises(PlanError, match="two start"):
-        plan([hold("a", 10, 200, "start"), hold("b", 40, 20, "finish")], climber)
+def test_plan_requires_a_start_and_finish(climber) -> None:
+    with pytest.raises(PlanError, match="start hold"):
+        plan([hold("b", 40, 20, "finish")], climber)
+    with pytest.raises(PlanError, match="finish"):
+        plan([hold("a", 10, 200, "start")], climber)
+
+
+def test_plan_accepts_one_start_as_a_match(climber) -> None:
+    result = plan(
+        [hold("a", 10, 200, "start"), hold("b", 40, 20, "finish")],
+        climber,
+        cue_a=(0.0, 0.0),
+        cue_b=(40.0, 0.0),
+        cue_length_cm=12.0,
+    )
+    assert result.sequence.start_hold_ids == ("a",)
+    assert result.sequence.finish_hold_id == "b"
+    assert result.moves
+    assert result.moves[-1].hold_id == "b"
 
 
 def test_plan_maps_search_budget_to_plan_error(climber, monkeypatch) -> None:

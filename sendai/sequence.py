@@ -53,7 +53,11 @@ def plan_sequence(
     *,
     state_budget: int = _STATE_BUDGET,
 ) -> SequenceResult:
-    """Plan a numbered beta from confirmed holds."""
+    """Plan a numbered beta from confirmed holds.
+
+    One start hold opens both hands as a match. Two distinct starts put
+    left and right on the lowest pair.
+    """
     if scale.cm_per_px <= 0:
         raise ValueError("cm_per_px must be positive")
     if envelope.max_reach_cm <= 0:
@@ -68,8 +72,8 @@ def plan_sequence(
     start_ids = tuple(item.hold.id for item in starts)
     finish_id = finishes[0].hold.id if finishes else None
 
-    if len(starts) < 2:
-        raise ValueError("at least two start holds are required")
+    if not starts:
+        raise ValueError("at least one start hold is required")
     if finish_id is None:
         raise ValueError("at least one finish hold is required")
 
@@ -100,10 +104,13 @@ def plan_sequence(
 
 
 def _establish_starts(starts: tuple[ConfirmedHold, ...]) -> tuple[str, str, tuple[str, ...]]:
+    """Open both hands on one matched start, or left/right on the lowest pair."""
+    if len(starts) == 1:
+        hid = starts[0].hold.id
+        return hid, hid, ()
     lowest = sorted(starts, key=lambda item: (-item.hold.cy, item.hold.id))
-    hands = lowest[:2]
+    left, right = sorted(lowest[:2], key=lambda item: (item.hold.cx, item.hold.id))
     extra = tuple(item.hold.id for item in lowest[2:])
-    left, right = sorted(hands, key=lambda item: (item.hold.cx, item.hold.id))
     return left.hold.id, right.hold.id, extra
 
 
