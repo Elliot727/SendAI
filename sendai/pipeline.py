@@ -18,7 +18,7 @@ from sendai.types import (
     Point,
 )
 
-MIN_STARTS = 2
+MIN_STARTS = 1
 MIN_FINISHES = 1
 
 
@@ -42,7 +42,7 @@ def plan(
     starts = [item for item in in_play if item.role == "start"]
     finishes = [item for item in in_play if item.role == "finish"]
     if len(starts) < MIN_STARTS:
-        raise PlanError("Mark two start holds.")
+        raise PlanError("Mark a start hold.")
     if len(finishes) < MIN_FINISHES:
         raise PlanError("Mark a finish hold.")
     if climber.height_cm < 100 or climber.height_cm > 230:
