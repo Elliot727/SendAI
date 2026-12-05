@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from sendai.pipeline import PlanError, detect, plan
-from sendai.sequence import plan_sequence
+from sendai.sequence import SearchBudgetExceeded, plan_sequence
 from tests.conftest import hold
 
 
@@ -16,6 +16,27 @@ def test_detect_pipeline_empty_holds(wall_bgr) -> None:
 def test_plan_requires_two_starts_and_finish(climber) -> None:
     with pytest.raises(PlanError, match="two start"):
         plan([hold("a", 10, 200, "start"), hold("b", 40, 20, "finish")], climber)
+
+
+def test_plan_maps_search_budget_to_plan_error(climber, monkeypatch) -> None:
+    holds = [
+        hold("s1", 40, 200, "start"),
+        hold("s2", 80, 200, "start"),
+        hold("f1", 55, 30, "finish"),
+    ]
+
+    def boom(*_args, **_kwargs):
+        raise SearchBudgetExceeded("A* expanded 1 states without a goal")
+
+    monkeypatch.setattr("sendai.pipeline.plan_sequence", boom)
+    with pytest.raises(PlanError, match="beta in time"):
+        plan(
+            holds,
+            climber,
+            cue_a=(0.0, 0.0),
+            cue_b=(40.0, 0.0),
+            cue_length_cm=12.0,
+        )
 
 
 def test_plan_returns_sequence_with_scale(climber) -> None:

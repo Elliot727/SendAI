@@ -9,7 +9,7 @@ import numpy as np
 from sendai.coach import describe_sequence
 from sendai.detect import detect_holds
 from sendai.geometry import reach_envelope, resolve_scale, typical_hold_width_px
-from sendai.sequence import plan_sequence
+from sendai.sequence import SearchBudgetExceeded, plan_sequence
 from sendai.types import (
     Climber,
     ConfirmedHold,
@@ -23,7 +23,7 @@ MIN_FINISHES = 1
 
 
 class PlanError(ValueError):
-    """Climber-facing validation failure before search runs."""
+    """Climber-facing failure from validation or a search budget hit."""
 
 
 def detect(image: np.ndarray) -> DetectionResult:
@@ -62,7 +62,12 @@ def plan(
         ) from exc
 
     envelope = reach_envelope(climber)
-    sequence = plan_sequence(in_play, scale, envelope)
+    try:
+        sequence = plan_sequence(in_play, scale, envelope)
+    except SearchBudgetExceeded as exc:
+        raise PlanError(
+            "Could not finish a beta in time. Try fewer holds, or mark unused holds off."
+        ) from exc
     moves = describe_sequence(sequence, envelope)
     return PlanResult(
         sequence=sequence,

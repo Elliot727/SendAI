@@ -148,6 +148,27 @@ def test_plan_endpoint_returns_sequence(client) -> None:
     assert MIN_FINISHES == 1
 
 
+def test_plan_endpoint_search_budget_is_422(client, monkeypatch) -> None:
+    from sendai.sequence import SearchBudgetExceeded
+
+    def boom(*_args, **_kwargs):
+        raise SearchBudgetExceeded("A* expanded 1 states without a goal")
+
+    monkeypatch.setattr("sendai.pipeline.plan_sequence", boom)
+    payload = {
+        "holds": [
+            _hold("s1", 40, 200, "start"),
+            _hold("s2", 90, 200, "start"),
+            _hold("f1", 70, 40, "finish"),
+        ],
+        "climber": {"height_cm": 178, "grade": "6A"},
+        "scale": {"cue_a": [0, 0], "cue_b": [10, 0], "cue_length_cm": 12},
+    }
+    response = client.post("/api/plan", json=payload)
+    assert response.status_code == 422
+    assert "beta in time" in response.json()["detail"]
+
+
 def test_plan_endpoint_validates_starts(client) -> None:
     payload = {
         "holds": [_hold("s1", 40, 200, "start"), _hold("f1", 70, 40, "finish")],
