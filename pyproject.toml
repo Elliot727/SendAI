@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sendai"
+version = "0.1.0"
+description = "Indoor gym boulder beta from a wall photo: classical vision, reach geometry, templated coach copy."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "UNLICENSED" }
+authors = [{ name = "Elliot Silver" }]
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.32",
+  "python-multipart>=0.0.12",
+  "numpy>=2.0",
+  "opencv-python-headless>=4.10,<5",
+  "pillow>=10.4",
+]
+
+[project.optional-dependencies]
+dev = [
+  "httpx>=0.27",
+  "pytest>=8.3",
+]
+
+[project.urls]
+Repository = "https://github.com/Elliot727/SendAI"
+
+[tool.setuptools.packages.find]
+include = ["sendai*", "server*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"
